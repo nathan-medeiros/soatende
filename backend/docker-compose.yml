@@ -17,14 +17,15 @@ services:
 
   # database containers, one for each db
   pg_fixPermissions:
-    image: "bitnami/postgresql:14"
+    image: "bitnami/postgresql:latest"
     user: root
     command: chown -R 1001:1001 /bitnami/postgresql
     volumes:
       - ".data/pg:/bitnami/postgresql/data"
 
   postgres:
-    image: "bitnami/postgresql:14"
+    #    image: "bitnami/postgresql:14"
+    image: "bitnami/postgresql:latest"
     restart: always
     container_name: "pg"
     env_file:

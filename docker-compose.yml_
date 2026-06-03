@@ -1,0 +1,73 @@
+version: "3"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: izing-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: izing
+      TZ: America/Sao_Paulo
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    container_name: izing-redis
+    restart: always
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+
+  backend:
+    image: node:20-slim
+    container_name: izing-backend
+    restart: always
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - ./backend/logs:/app/logs
+    # Instala dependências e inicia o servidor
+    command: sh -c "apt-get update && apt-get install -y chromium ffmpeg && npm install --include=dev && node dist/server.js"
+    environment:
+      - NODE_ENV=dev
+      - PORT=3000
+      - BACKEND_URL=http://localhost
+      - FRONTEND_URL=http://localhost:3003
+      - DB_DIALECT=postgres
+      - DB_PORT=5432
+      - POSTGRES_HOST=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=izing
+      - JWT_SECRET=DPHmNRZWZ4isLF9vXkMv1QabvpcA80Rc
+      - JWT_REFRESH_SECRET=EMPehEbrAdi7s8fGSeYzqGQbV5wrjH4i
+      - IO_REDIS_SERVER=redis
+      - IO_REDIS_PORT=6379
+      - IO_REDIS_DB_SESSION=2
+      - PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+      - CHROME_BIN=/usr/bin/chromium
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+      - redis
+
+  frontend:
+    image: nginx:alpine
+    container_name: izing-frontend
+    restart: always
+    volumes:
+      - ./frontend/dist/spa:/usr/share/nginx/html
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    ports:
+      - "3003:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
